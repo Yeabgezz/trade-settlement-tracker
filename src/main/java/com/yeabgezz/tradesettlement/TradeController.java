@@ -4,12 +4,15 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -46,5 +49,34 @@ public class TradeController {
     @GetMapping
     public List<Trade> list() {
         return List.copyOf(trades);
+    }
+
+    public record StatusRequest(String status, String failReason) {
+    }
+
+    /** Move a trade PENDING -> SETTLED or FAILED (with a reason). */
+    @PutMapping("/{id}/status")
+    public ResponseEntity<?> updateStatus(@PathVariable UUID id,
+                                          @RequestBody StatusRequest request) {
+        String status = request.status() != null
+                ? request.status().toUpperCase() : "";
+        if (!status.equals("SETTLED") && !status.equals("FAILED")) {
+            return ResponseEntity.badRequest().body(Map.of("error",
+                    "Status must be SETTLED or FAILED."));
+        }
+        if (status.equals("FAILED")
+                && (request.failReason() == null || request.failReason().isBlank())) {
+            return ResponseEntity.badRequest().body(Map.of("error",
+                    "A failed trade needs a reason."));
+        }
+        for (int i = 0; i < trades.size(); i++) {
+            if (trades.get(i).id().equals(id)) {
+                Trade updated = trades.get(i).withStatus(status, request.failReason());
+                trades.set(i, updated);
+                return ResponseEntity.ok(updated);
+            }
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", "That trade was not found."));
     }
 }

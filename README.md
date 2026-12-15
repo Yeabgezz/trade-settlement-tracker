@@ -1,35 +1,43 @@
 # Trade Settlement Tracker
 
-A small portfolio project for tracking trades as they move toward settlement — built one layer at a time.
+A small personal learning project in Java + Spring Boot: record made-up
+example trades and track whether they settled or failed, and why.
 
-This project starts tiny on purpose. Each step adds one thing, gets committed, and only then does the next layer go on. No employer code or data is used here; all trades are made-up examples.
+**Example data only.** No real trades, and no code or data from any
+employer — everything here is invented for learning.
 
-## Current status
+## Run it
 
-Planning / v0 not built yet. The first version will be deliberately small:
+Requires Java 21.
 
-- A Java + Spring Boot skeleton
-- A `Trade` model kept in memory (no database yet)
-- `POST /trades` to add a trade
-- `GET /trades` to list trades
+```bash
+./mvnw spring-boot:run
+```
 
-## Roadmap
+## Try it
 
-- [ ] v0: Spring Boot skeleton, in-memory trades, `POST /trades` + `GET /trades`
-- [ ] Update settlement status: `PENDING` -> `SETTLED` / `FAILED`
-- [ ] Validation and proper error handling
-- [ ] Tests
+```bash
+# Add an example trade (starts PENDING)
+curl -X POST localhost:8080/trades -H 'Content-Type: application/json' \
+  -d '{"symbol":"EXMPL","side":"BUY","quantity":10,"price":25.50}'
+
+# List trades
+curl localhost:8080/trades
+
+# Mark one settled, or failed with a reason
+curl -X PUT localhost:8080/trades/<id>/status -H 'Content-Type: application/json' \
+  -d '{"status":"SETTLED"}'
+curl -X PUT localhost:8080/trades/<id>/status -H 'Content-Type: application/json' \
+  -d '{"status":"FAILED","failReason":"Example: shares not delivered"}'
+```
+
+## Roadmap (one small slice at a time)
+
+- [x] v0: in-memory trades, POST/GET /trades
+- [x] Status updates: PENDING → SETTLED / FAILED with a reason
+- [ ] Validation and error handling
 - [ ] MongoDB persistence
-- [ ] Fail reasons, search, and filtering
+- [ ] Search/filter by status and symbol
 - [ ] GitHub Actions CI
 - [ ] Docker
-- [ ] A Kafka event when a trade fails
-- [ ] A simple dashboard
-
-## Why this project
-
-I work with trade and settlement flows professionally, and I want a public place to practice the surrounding engineering — APIs, persistence, messaging, testing, and CI — in small, finished steps instead of one giant build.
-
-## Tech (planned, added gradually)
-
-Java, Spring Boot, MongoDB, Kafka, Docker, GitHub Actions
+- [ ] Kafka event when a trade fails

@@ -2,6 +2,7 @@ package com.yeabgezz.tradesettlement;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -37,5 +38,31 @@ class TradeApiTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"symbol\":\"\",\"quantity\":10}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void settleAndFailWithReason() throws Exception {
+        String body = mockMvc.perform(post("/trades")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"symbol\":\"EXMPL\",\"quantity\":5,\"price\":10}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String id = new tools.jackson.databind.ObjectMapper()
+                .readTree(body).get("id").asText();
+
+        // Failing without a reason is rejected.
+        mockMvc.perform(put("/trades/" + id + "/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"FAILED\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/trades/" + id + "/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"FAILED\","
+                                + "\"failReason\":\"Example: shares not delivered\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED"))
+                .andExpect(jsonPath("$.failReason")
+                        .value("Example: shares not delivered"));
     }
 }
