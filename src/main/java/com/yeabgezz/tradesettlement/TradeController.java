@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** v0: trades kept in memory. A database comes in a later slice. */
@@ -39,16 +40,32 @@ public class TradeController {
             return ResponseEntity.badRequest()
                     .body(Map.of("error", "Quantity must be more than zero."));
         }
+        if (request.price() == null || request.price().signum() <= 0) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Price must be more than zero."));
+        }
+        String side = request.side() != null ? request.side().toUpperCase() : "BUY";
+        if (!side.equals("BUY") && !side.equals("SELL")) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Side must be BUY or SELL."));
+        }
         Trade trade = Trade.pending(request.symbol().trim().toUpperCase(),
-                request.side() != null ? request.side().toUpperCase() : "BUY",
+                side,
                 request.quantity(), request.price(), request.tradeDate());
         trades.add(trade);
         return ResponseEntity.status(HttpStatus.CREATED).body(trade);
     }
 
     @GetMapping
-    public List<Trade> list() {
-        return List.copyOf(trades);
+    public List<Trade> list(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String symbol) {
+        return trades.stream()
+                .filter(t -> status == null
+                        || t.status().equalsIgnoreCase(status))
+                .filter(t -> symbol == null
+                        || t.symbol().equalsIgnoreCase(symbol))
+                .toList();
     }
 
     public record StatusRequest(String status, String failReason) {

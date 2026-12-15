@@ -35,9 +35,9 @@ curl -X PUT localhost:8080/trades/<id>/status -H 'Content-Type: application/json
 
 - [x] v0: in-memory trades, POST/GET /trades
 - [x] Status updates: PENDING → SETTLED / FAILED with a reason
-- [ ] Validation and error handling
+- [x] Validation and error handling
 - [ ] MongoDB persistence
-- [ ] Search/filter by status and symbol
+- [x] Search/filter by status and symbol
 - [ ] GitHub Actions CI
 - [ ] Docker
 - [ ] Kafka event when a trade fails

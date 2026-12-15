@@ -65,4 +65,28 @@ class TradeApiTests {
                 .andExpect(jsonPath("$.failReason")
                         .value("Example: shares not delivered"));
     }
+
+    @Test
+    void validationAndFiltering() throws Exception {
+        mockMvc.perform(post("/trades")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"symbol\":\"EXMPL\",\"side\":\"HOLD\","
+                                + "\"quantity\":1,\"price\":10}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/trades")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"symbol\":\"EXMPL\",\"quantity\":1,\"price\":0}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/trades")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"symbol\":\"DEMO\",\"quantity\":2,\"price\":5}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/trades?symbol=demo&status=pending"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].symbol").value("DEMO"));
+        mockMvc.perform(get("/trades?status=FAILED&symbol=DEMO"))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
 }
